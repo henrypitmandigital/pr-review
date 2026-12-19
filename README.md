@@ -101,3 +101,29 @@ npm ci --ignore-scripts
 npm test          # node --test against test/bestdentalcompare + observer checks
 npx biome check .
 ```
+
+## Changing this repository
+
+Every change goes through a pull request, which CI's `test` job checks. An
+agent merges one only through [`scripts/gated-merge.sh`](scripts/gated-merge.sh),
+never with `gh pr merge` or a direct merge API call. It squash-merges, pinned
+to the head it checked, only when the PR is open, not a draft, targets `main`
+and has no conflict; `test` succeeded and every other check on that head
+passed or was skipped, with no failing or pending commit status; the branch
+is up to date with `main`; no reviewer's latest review requests changes; and
+every review thread is resolved or replied to. It cannot tell whether a reply
+answers a comment, so answer each one first.
+
+Run it from a clean checkout of `main`'s head, never from the PR branch, so a
+PR cannot loosen the gate that judges it:
+
+```sh
+git fetch origin main && git worktree add --detach ../pr-review-gate origin/main
+# later: git fetch origin main && git -C ../pr-review-gate checkout --detach origin/main
+cd ../pr-review-gate
+scripts/gated-merge.sh <n> --dry-run
+scripts/gated-merge.sh <n> --sha <head you checked>
+```
+
+`test/gated_merge_test.py` tests the gate against a fake `gh`. A change that
+drops or loosens one of its checks lets an agent merge what it should not.
